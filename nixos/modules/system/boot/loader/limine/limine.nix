@@ -67,6 +67,7 @@ let
         if cfg.efiSupport then "BOOT${lib.toUpper pkgs.stdenv.hostPlatform.efiArch}.EFI" else null;
       secureBoot = cfg.secureBoot // {
         sbctl = if cfg.secureBoot.enable then cfg.secureBoot.sbctl else null;
+        configFile = if cfg.secureBoot.configFile != null then toString cfg.secureBoot.configFile else null;
       };
       biosSupport = cfg.biosSupport;
       biosDevice = cfg.biosDevice;
@@ -286,6 +287,23 @@ in
 
           Afterwards turn setup mode off and enable secure boot.
           :::
+        '';
+      };
+
+      configFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        example = lib.literalExpression ''
+          pkgs.writeText "sbctl.conf" '''
+            keydir: ''${config.clan.core.vars.generators.secureboot.directory}/keys
+          '''
+        '';
+        description = ''
+          Path to sbctl configuration file.
+          If specified, this will be passed to sbctl via the --config flag.
+
+          The configuration file should specify at minimum the keydir location.
+          See sbctl.conf(5) for all available options.
         '';
       };
 
@@ -620,7 +638,7 @@ in
         # /run/fwupd-efi is populated by the fwupd module.
         after = [ "systemd-tmpfiles-setup.service" ];
 
-        unitConfig.ConditionPathIsDirectory = "/var/lib/sbctl";
+        unitConfig.ConditionPathIsDirectory = lib.mkIf (cfg.secureBoot.configFile == null) "/var/lib/sbctl";
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
@@ -629,7 +647,7 @@ in
         script = ''
           fwupd_efi=(${config.services.fwupd.package.fwupd-efi}/libexec/fwupd/efi/fwupd*.efi)
           for efi in "''${fwupd_efi[@]}"; do
-            ${lib.getExe cfg.secureBoot.sbctl} sign -o "/run/fwupd-efi/$(basename "$efi").signed" "$efi"
+            ${lib.getExe cfg.secureBoot.sbctl} ${lib.optionalString (cfg.secureBoot.configFile != null) "--config ${cfg.secureBoot.configFile}"} sign -o "/run/fwupd-efi/$(basename "$efi").signed" "$efi"
           done
         '';
       };
