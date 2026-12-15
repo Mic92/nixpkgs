@@ -453,7 +453,8 @@ let
         checkPhase = ''
           runHook preCheck
 
-          $out/bin/nvim -i NONE -e +quitall!
+          # Since 0.13 an error in the config no longer changes the exit code.
+          $out/bin/nvim -i NONE -e "+if v:errmsg != ''' | cquit | endif" +quitall!
           runHook postCheck
         '';
 
