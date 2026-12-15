@@ -30,12 +30,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
     hash = "sha256-q2ackTZ+YGkiH3DIAHe2WSBxwYtBGCBgWSsm5pAUQiw=";
   };
 
-  patches = [
-    # rbw edit corrupts entries that have an individual item key
-    # https://github.com/doy/rbw/issues/364
-    ./item-key-edit.patch
-  ];
-
   cargoHash = "sha256-0sTDFBICWTucpUQqWUT1G6lFL8eH+n23aY1lKjmxRAk=";
 
   nativeBuildInputs = [
